@@ -1,0 +1,10 @@
+PASS: 9 FFT sizes × 4 sample rates × 2 scales, stable frames and byte mapping.
+PASS: interpolated peak, RMS, silence, constant input, splits, peak hold, reset, long time gap.
+PASS: synthetic onset envelopes { bpm: 120, fps: 60 } => 12 hits, 120 BPM.
+PASS: synthetic onset envelopes { bpm: 90, fps: 30 } => 12 hits, 90 BPM.
+PASS: synthetic onset envelopes { bpm: 150, fps: 60 } => 12 hits, 149 BPM.
+PASS: synthetic onset envelopes { bpm: 75, fps: 30, smooth: 0.95 } => 12 hits, 75 BPM.
+PASS: synthetic onset envelopes { bpm: 100, fps: 60, sensitivity: 2.2 } => 12 hits, 100 BPM.
+PASS: synthetic onset envelopes { bpm: 120, fps: 60, jitter: 0.35, missed: [ 4, 7 ] } => 10 hits, 121 BPM.
+PASS: irregular intervals withheld, tempo clears after silence.
+48 mode/size/charset cases stable, with non-empty Unicode

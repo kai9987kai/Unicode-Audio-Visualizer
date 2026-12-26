@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>Glyphwave — Unicode Audio Visualizer</title>
+<style>
+/* {{LICENSE}} */
+@font-face{font-family:DM;src:url(data:font/woff;base64,{{REG}}) format('woff');font-weight:400 549}
+@font-face{font-family:DM;src:url(data:font/woff;base64,{{BOLD}}) format('woff');font-weight:550 900}
+{{CSS}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top inner">
+    <h1><svg class="brand" viewBox="0 0 42 37" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"><path d="M3 17v6M10 11v17M17 4v23M24 11v22M31 9v16M38 14v6"/></svg>Glyphwave</h1>
+    <span class="tagline">Unicode Audio Visualizer</span>
+    <div class="actions">
+      <button id="keysBtn" class="icon" data-i="keyboard" aria-label="Keyboard shortcuts and help" title="Keyboard shortcuts and help (?)"></button>
+      <button id="themeBtn" class="icon" data-i="sun" aria-label="Toggle light or dark theme" title="Toggle theme (T)"></button>
+      <span class="sep"></span>
+      <button id="exportBtn" data-i="download" class="primary" aria-haspopup="dialog">Export <i data-i="chevron"></i></button>
+    </div>
+  </div>
+</header>
+<main class="inner">
+  <div class="desk">
+    <div class="work">
+      <section class="card display" id="stagePanel" aria-label="Visualizer and playback">
+        <div id="canvasWrap">
+          <canvas id="canvas" role="img" aria-label="Audio reactive Unicode field"></canvas>
+          <textarea readonly hidden id="visualizer" aria-label="Current Unicode frame"></textarea>
+          <div class="hud">
+            <div class="status"><span id="statusDot"></span><span id="statusText" role="status">Preview</span></div>
+            <button id="rec" hidden><span></span> <b id="timer">0:00</b> Stop</button>
+            <div class="glass">
+              <button class="icon" id="freezeBtn" data-i="snow" aria-label="Freeze visuals" aria-pressed="false" title="Freeze visuals (V)"></button>
+              <button class="icon" id="camera" data-i="camera" aria-label="Save PNG" title="Save PNG (S)"></button>
+              <button class="icon" id="fullscreenBtn" data-i="expand" aria-label="Fullscreen" title="Fullscreen (F)"></button>
+            </div>
+          </div>
+          <div class="meters" aria-label="Audio meters">
+            <span title="Input root mean square amplitude"><i data-i="activity"></i>RMS <b id="rmsMetric">—</b></span>
+            <span title="Strongest frequency"><i data-i="levels"></i>Peak <b id="peakMetric">— Hz</b></span>
+            <span title="Detected transients"><i data-i="pulse" id="pulse"></i>Beat <b id="beatMetric">Waiting</b></span>
+            <span title="Estimated tempo from consistent onsets" id="tempo"><b id="bpmMetric">—</b> BPM</span>
+            <span title="Rendered frames per second"><b id="fpsMetric">—</b> FPS</span>
+          </div>
+        </div>
+        <div class="player" id="dropzone">
+          <input type="file" id="audioInput" hidden accept="audio/*,.flac,.aac,.opus,.m4a,.wav,.ogg,.mp3,.webm" multiple>
+          <div class="source">
+            <canvas id="cover" width="112" height="112" aria-hidden="true"></canvas>
+            <div class="track">
+              <div class="trackLine"><strong id="trackName">Luminous Drift</strong><span id="demoLabel">Demo</span></div>
+              <span id="detail">Stereo · 48 kHz</span>
+            </div>
+            <button id="queueBtn" class="icon" data-i="list" aria-label="Track queue and demo" title="Track queue and demo"></button>
+            <button id="openBtn" data-i="upload" title="Choose or drop audio files (O)">Open audio</button>
+            <button id="micBtn" data-i="mic" title="Use microphone" aria-label="Use microphone"><span>Microphone</span></button>
+          </div>
+          <div class="transport" id="audioSlot">
+            <button class="primary play" id="playPauseBtn" data-i="play" aria-label="Play" title="Play (Space)"></button>
+            <button class="icon" id="stopBtn" data-i="stop" aria-label="Stop" title="Stop and rewind"></button>
+            <time id="elapsed">0:00</time>
+            <div id="scrubber">
+              <canvas id="seekWave" aria-hidden="true"></canvas>
+              <input id="seek" aria-label="Seek track" type="range" min="0" max="32" step="0.01" value="0">
+            </div>
+            <time id="duration">0:32</time>
+            <button class="icon" data-i="loop" id="repeat" aria-pressed="false" aria-label="Loop track" title="Loop track (L)"></button>
+            <button class="icon" data-i="volume" id="mute" aria-label="Mute" title="Mute"></button>
+            <input aria-label="Volume" type="range" min="0" max="1" step="0.01" id="volume" value="0.8">
+          </div>
+          <div id="micInfo" hidden><i data-i="mic"></i>Local input · Speaker monitoring off<button id="micStop" data-i="stop">Stop mic</button></div>
+          <audio id="audio" preload="metadata" hidden></audio>
+        </div>
+      </section>
+      <section class="card presets" aria-label="Presets">
+        <h2><i data-i="layers"></i>Presets</h2>
+        <div class="presetButtons">
+          <button id="presetCalm" data-i="leaf">Calm</button>
+          <button id="presetClub" data-i="bolt">Club</button>
+          <button id="presetTerminal" data-i="terminal">Terminal</button>
+          <button id="presetCinema" data-i="film">Cinema</button>
+        </div>
+        <button id="presetsBtn" data-i="bookmark" title="Save and manage presets">Saved</button>
+      </section>
+    </div>
+    <aside class="card inspector" aria-label="Visualizer controls">
+      <div role="tablist" aria-label="Controls" class="tabs">
+        <button role="tab" id="visualTab" aria-controls="visualPane" aria-selected="true" data-i="aperture">Visuals</button>
+        <button role="tab" id="effectTab" aria-controls="effectPane" aria-selected="false" data-i="sparkle">Effects</button>
+        <button role="tab" id="audioTab" aria-controls="audioPane" aria-selected="false" data-i="tune">Audio</button>
+      </div>
+      <div class="pane" role="tabpanel" id="visualPane" aria-labelledby="visualTab">
+        <div class="row"><h2>Visualizer mode</h2><button class="tool" id="randomBtn" data-i="shuffle" title="Shuffle mode, colours and glyphs (R)">Shuffle</button></div>
+        <div id="tiles" role="group" aria-label="Visualizer mode"></div>
+        <select id="modeSelect" hidden aria-label="Visualizer mode"></select>
+        <div class="section">
+          <div class="row"><h2>Colour palette</h2><span id="paletteName"></span></div>
+          <div class="swatches" id="palettes" role="group" aria-label="Colour palette"></div>
+        </div>
+        <div class="section">
+          <label for="charsetSelect">Unicode set</label>
+          <div class="select">
+            <select id="charsetSelect">
+              <option value="braille">Braille</option><option value="blocks">Blocks</option>
+              <option value="shades">Shades</option><option value="spark">Spark</option>
+              <option value="wave">Wave</option><option value="ascii">ASCII</option>
+              <option value="geo">Geometric</option><option value="binary">Binary</option>
+              <option value="matrix">Classic Matrix</option><option value="custom">Custom</option>
+            </select>
+            <span id="sample" aria-hidden="true"></span><i data-i="chevron"></i>
+          </div>
+          <div id="customGroup" hidden><label for="custom">Glyphs from faint to bright</label><input type="text" id="custom" maxlength="64" spellcheck="false"></div>
+          <div id="densityField"></div>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="effectPane" aria-labelledby="effectTab" hidden>
+        <div class="row"><h2>Motion &amp; layers</h2><button class="tool" id="resetFx" data-i="reset">Reset</button></div>
+        <div id="effects" class="controls"></div>
+      </div>
+      <div class="pane" role="tabpanel" id="audioPane" aria-labelledby="audioTab" hidden>
+        <div class="row"><h2>Audio analysis</h2><button class="tool" id="resetAudio" data-i="reset">Reset</button></div>
+        <div id="audioSettings" class="controls"></div>
+        <div class="section"><h2>Band levels</h2>
+          <div id="bands"></div><p class="hint" id="resolution"></p>
+        </div>
+        <details id="native"><summary>Browser audio controls</summary><p class="hint">Native volume changes the source before analysis. The main volume slider controls only your speakers.</p><div id="nativeSlot"></div></details>
+      </div>
+    </aside>
+  </div>
+  <footer>
+    <span><i data-i="lock"></i>Local processing</span>
+    <button class="tool" id="logBtn" data-i="activity">Activity log</button>
+    <button class="tool" id="resetAll" data-i="reset">Reset controls</button>
+  </footer>
+</main>
+<div id="dropOverlay" hidden><i data-i="upload"></i>Drop audio to play</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog" aria-labelledby="modalTitle">
+  <div class="row"><h2 id="modalTitle"></h2><button data-i="x" id="close" class="icon" aria-label="Close"></button></div>
+  <section id="exportPanel" hidden>
+    <div class="menu">
+      <button id="viewText" data-i="text">View Unicode <small>Freeze a copy</small></button>
+      <button data-i="camera" id="snapshotBtn">Save PNG <small>Current frame</small></button>
+      <button data-i="copy" id="copyTextBtn">Copy Unicode <small>Clipboard</small></button>
+      <button data-i="text" id="exportTextBtn">Export Unicode <small>UTF-8 TXT</small></button>
+    </div>
+    <div class="section"><h3>Record visualizer</h3>
+      <p class="hint" id="recordInfo"></p>
+      <label class="switch">Include track audio<input type="checkbox" id="includeAudio" checked></label>
+      <button class="wide" id="lastClip" hidden>Review last recording</button>
+      <button class="primary wide" id="recordBtn" data-i="record">Start recording</button>
+    </div>
+  </section>
+  <section id="savePanel" hidden>
+    <form id="saveForm"><input id="presetName" type="text" placeholder="Preset name" aria-label="Preset name" maxlength="48" required><button class="primary" data-i="plus">Save</button></form>
+    <div class="library" id="savedList"></div>
+    <div class="row"><button data-i="upload" id="importSettings">Import JSON</button><button id="exportSettings" data-i="download">Export JSON</button></div>
+    <input type="file" id="configFile" accept=".json" hidden>
+  </section>
+  <section id="listPanel" hidden><div class="library" id="queueList"></div><button data-i="plus" id="appendBtn" class="wide">Add audio files</button></section>
+  <section id="keyPanel" hidden>
+    <p class="hint">Press play for the demo, drop in audio files, or choose a microphone. Preview shows a sample pattern until playback starts. Analysis runs locally.</p>
+    <div id="keyList"></div>
+    <p class="hint">Files play in queue order. RMS and peak are measured before output gain. BPM is an estimate that needs regular transients. Freeze holds the image while sound continues.</p>
+    <p class="hint">Microphone input requires permission and a secure browser context. Speaker monitoring and microphone audio recording are disabled.</p>
+  </section>
+  <section id="logPanel" hidden><div id="log" role="log"></div></section>
+  <section id="colorPanel" hidden>
+    <p class="hint">Pick four colours for the gradient, from left to right.</p><div id="wells"></div>
+    <button id="setColors" class="primary wide">Use colours</button>
+  </section>
+  <section id="textPanel" hidden>
+    <p class="hint" id="copyHint">Clipboard access is unavailable. Copy the selected text directly.</p>
+    <textarea rows="10" id="copyArea" aria-label="Unicode text" readonly></textarea>
+  </section>
+  <section id="clipPanel" hidden>
+    <video id="reviewClip" controls playsinline></video><a id="clipLink" class="button primary wide" download>Save recording</a>
+  </section>
+</dialog>
+<script>
+'use strict';
+{{SCRIPT}}
+</script>
+<script id="demoAudio" type="application/octet-stream">{{MP3}}</script>
+</body>
+</html>

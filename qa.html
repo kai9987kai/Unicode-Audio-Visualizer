@@ -1,0 +1,114 @@
+<!doctype html><meta charset="utf-8"><title>Glyphwave tests</title>
+<style>body{background:#111;color:#eff;font:14px monospace}button{padding:12px 20px;font-weight:bold}iframe{position:absolute;left:440px;top:8px;border:0}pre{white-space:pre-wrap;max-width:426px}</style>
+<button disabled id="go">Run integration tests</button>
+<pre id="result"></pre>
+<iframe id="app" src="dist/index.html" width="905" height="863"></iframe>
+<script>
+const a=document.getElementById('app'),go=document.getElementById('go'),result=document.getElementById('result');
+function say(s){result.textContent+=s+'\n'}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function assert(v,msg){if(!v)throw Error(msg);say('✓ '+msg)}
+async function until(f){for(let i=0;i<70;i++){if(f())return;await wait(100)}throw Error('timeout '+String(f))}
+a.onload=()=>{go.disabled=false};
+go.onclick=async()=>{
+ go.disabled=true;result.textContent='';
+ const w=a.contentWindow,doc=a.contentDocument,$=id=>doc.getElementById(id),btn=id=>$(id).click();
+ const runEvent=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new w.Event('input',{bubbles:true}))};
+ const text=()=>$('visualizer').value;
+ w.addEventListener('error',e=>say('ERROR: '+e.message));
+ try{
+ const durations=[],N=6;
+ let now=performance.now();
+ for(let i=0;i<N;i++)await new Promise(r=>requestAnimationFrame(()=>{durations.push(Math.round(performance.now()-now));now=performance.now();r()}));
+ say('Idle rAF ms '+durations.join(', '));
+ btn('resetAll');
+ const inlineAudio=$('audio');
+ await until(()=>Number.isFinite(inlineAudio.duration));
+ assert(inlineAudio.duration>31&&inlineAudio.duration<33,'Embedded MP3 metadata');
+ btn('playPauseBtn');await until(()=>+$('rmsMetric').textContent>0);
+ say('Playing demo. Checking paint times…');
+ const dt=[];
+ for(let i=0;i<4;i++){
+   const t=performance.now();
+   await new Promise(r=>w.requestAnimationFrame(r));
+   dt.push((performance.now()-t).toFixed(1));
+ }
+ say('Browser rAF ms '+dt.join(', '));await wait(1100);say('Displayed FPS '+$('fpsMetric').textContent);
+ btn('mute');await wait(150);assert(+$('rmsMetric').textContent>0,'Speaker mute preserves analysis');btn('mute');
+ 
+ btn('freezeBtn');await wait(100);const frozen=text(),sec=inlineAudio.currentTime;await wait(350);
+ assert(text()===frozen&&inlineAudio.currentTime>sec,'Freeze allows audio to advance');btn('freezeBtn');
+ btn('playPauseBtn');await until(()=>inlineAudio.paused);btn('playPauseBtn');await until(()=>!inlineAudio.paused);btn('stopBtn');
+ assert(inlineAudio.currentTime<.1&&inlineAudio.paused,'Pause / resume / stop');
+ const frame=()=>new Promise(r=>w.requestAnimationFrame(()=>w.requestAnimationFrame(r)));
+ const source=new w.File([await (await fetch(inlineAudio.src)).blob()],'<mix>.mp3',{type:'audio/mpeg'});
+ const files=new w.DataTransfer();files.items.add(source);files.items.add(source);
+ $('audioInput').files=files.files;$('audioInput').dispatchEvent(new w.Event('change'));
+ await until(()=>!inlineAudio.paused&&inlineAudio.currentTime>.05);
+ assert($('trackName').textContent==='<mix>.mp3'&&!$('trackName').children.length,'Local file selection, escaped file name');
+ btn('queueBtn');assert($('queueList').children.length===3,'Two files and demo access');btn('close');
+ btn('repeat');assert(inlineAudio.loop,'Loop');btn('repeat');
+ runEvent('seek',10);$('seek').dispatchEvent(new w.Event('change'));
+ await until(()=>inlineAudio.currentTime>9.9);say('✓ Seek');
+ btn('stopBtn');
+ const hashes=new Set();
+ for(const tile of $('tiles').children){
+  tile.click();await frame();
+  const pixels=$('canvas').getContext('2d').getImageData(0,0,$('canvas').width,$('canvas').height).data;
+  let h=0;for(let i=0;i<pixels.length;i+=32)h=(Math.imul(h,31)+pixels[i])|0;
+  hashes.add(h);if(!text().trim())throw Error('empty '+tile.dataset.mode);
+ }
+ assert(hashes.size===8,'Eight distinct frames with Unicode');
+ for(const [p,m] of Object.entries({Calm:'wave',Cinema:'spectrogram',Club:'radial',Terminal:'matrix'})){
+   btn('preset'+p);if($('modeSelect').value!==m)throw Error(p);
+ }
+ say('✓ Four original presets');
+ for(const n of [5,13,11]){runEvent('fftSize',n);if(+$('fftLabel').textContent!==2**n)throw Error('FFT')}
+ say('✓ FFT range 32 to 8192');
+ btn('resetAll');
+ const png=await new Promise(r=>$('canvas').toBlob(r));assert(png.size>3000&&png.type==='image/png','PNG encoding');
+ const m=doc.querySelector('[data-mode="bars"]');m.click();runEvent('density',56);
+ $('charsetSelect').value='custom';$('charsetSelect').dispatchEvent(new w.Event('change'));runEvent('custom','⚡🌊★');
+ await frame();
+ assert(Array.from(text()).length===112&&/🌊|⚡/u.test(text()),'Custom Unicode and mirrored density');
+ const wasLight=doc.body.classList.contains('light');
+ btn('themeBtn');assert(doc.body.classList.contains('light')!==wasLight,'Theme toggle');btn('themeBtn');
+ btn('presetsBtn');$('presetName').value='Test ⚡';$('saveForm').requestSubmit();
+ assert($('savedList').querySelector('button').textContent==='Test ⚡','Preset saved');btn('close');
+ btn('resetAll');btn('presetsBtn');$('savedList').querySelector('button').click();await frame();
+ assert($('custom').value==='⚡🌊★'&&$('density').value==='56'&&$('modeSelect').value==='bars','Preset restored');
+ btn('presetsBtn');$('savedList').querySelector('.icon').click();btn('close');
+ const presetFile=new w.File([JSON.stringify({mode:'radial',density:1e8,gain:900,fftSize:-8,charset:'bad',palette:'fake'})],'test.json',{type:'application/json'});
+ const input=new w.DataTransfer();input.items.add(presetFile);$('configFile').files=input.files;$('configFile').dispatchEvent(new w.Event('change'));
+ await until(()=>$('modeSelect').value==='radial');
+ assert($('density').value==='180'&&$('gain').value==='2'&&$('fftSize').value==='5'&&$('charsetSelect').value==='braille','JSON import clamps invalid values');
+ btn('resetAll');
+ {say('Testing mic with a synthetic MediaStream…');
+  const ctx=new w.AudioContext();await ctx.resume();
+  const tone=ctx.createOscillator(),sink=ctx.createMediaStreamDestination();tone.frequency.value=440;tone.connect(sink);tone.start();
+  const track=sink.stream.getAudioTracks()[0];
+  const getUM=w.navigator.mediaDevices.getUserMedia;
+  w.navigator.mediaDevices.getUserMedia=async()=>sink.stream;
+  btn('micBtn');await until(()=>$('statusText').textContent==='Mic live'&&Math.abs(parseInt($('peakMetric').textContent)-440)<5);
+  say('✓ 440 Hz mic, peak '+$('peakMetric').textContent);
+  btn('exportBtn');assert($('includeAudio').disabled&&!$('includeAudio').checked,'Mic audio recording blocked');btn('close');
+  btn('micStop');assert(track.readyState==='ended','Mic track released');
+  const other=ctx.createMediaStreamDestination();w.navigator.mediaDevices.getUserMedia=async()=>{await wait(180);return other.stream};
+  btn('micBtn');await wait(70);btn('micBtn');await wait(250);
+  assert(other.stream.getAudioTracks()[0].readyState==='ended','Cancelled pending mic stream released');
+  w.navigator.mediaDevices.getUserMedia=getUM;tone.stop();await ctx.close();
+ }
+ btn('resetAll');btn('stopBtn');
+ btn('queueBtn');Array.from($('queueList').querySelectorAll('button')).find(b=>b.textContent.startsWith('Clear queue')).click();
+ assert($('trackName').textContent==='Luminous Drift','Queue cleared and demo restored');
+ btn('exportBtn');
+ if(!$('recordBtn').disabled){
+  btn('recordBtn');await until(()=>!$('rec').hidden);await wait(1800);btn('rec');await until(()=>$('reviewClip').readyState>=1);
+  const v=$('reviewClip');assert(v.videoWidth>0&&v.videoHeight>0&&$('clipLink').href.startsWith('blob:'),'Video decodes at '+v.videoWidth+' × '+v.videoHeight);
+  btn('close');btn('stopBtn');
+  btn('exportBtn');assert(!$('lastClip').hidden,'Last clip retained');btn('close');
+ }else btn('close');
+ say('PASS');
+ }catch(e){say('FAIL '+e.message);console.error(e)}
+};
+</script>

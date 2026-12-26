@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.woff binary
+*.mp3 binary
+*.zip binary
+FONT-LICENSE.txt -text
+/index.html linguist-generated=true
+/Glyphwave.html linguist-generated=true
+/dist/index.html linguist-generated=true

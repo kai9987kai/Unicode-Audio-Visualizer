@@ -1,500 +1,98 @@
-# Unicode Audio Visualizer — Advanced Studio
+# Unicode Audio Visualizer — Glyphwave
 
-A modern, browser-based audio visualizer that turns music, sound files, or live microphone input into animated Unicode art and reactive canvas effects. This project began as a simple frequency-to-Unicode visualizer and has been expanded into a full single-file audio visualization studio with multiple display modes, live audio metrics, export tools, presets, and advanced Web Audio controls.
+Turn a local track or live microphone input into animated Unicode art. Explore eight scenes, edit the glyphs and colours, then save a still, a text frame or a video.
 
-The app runs entirely in the browser with no build step and no external libraries.
+**[Download Glyphwave.html](https://raw.githubusercontent.com/kai9987kai/Unicode-Audio-Visualizer/main/Glyphwave.html)** · **[Source ZIP](./Glyphwave-Source.zip)** · [Test results](./TESTS.md) · [Previous version](./legacy/index.html)
 
----
+Save the HTML file to your device, or clone this repository. Open `index.html` in a modern browser and press **Play**. The demo, type, CSS and scripts are embedded. This build runs offline without a package manager. No file upload service, network fonts or analytics are used by the app.
 
-## Overview
+## Start a session
 
-**Unicode Audio Visualizer — Advanced Studio** lets you upload an audio file or use your microphone, then converts the live audio signal into animated Unicode output. It keeps the original core idea — mapping analyser frequency data into Unicode characters — while adding a professional interface, multiple visualization engines, beat detection, canvas rendering, snapshots, fullscreen mode, keyboard shortcuts, and persistent settings.
+- **Open audio** or drop files onto the page. Multiple files form a queue. The musical list icon opens it. Add files, remove waiting tracks or clear the queue to release files and restore the demo.
+- **Microphone** requests permission when pressed. For reliable microphone support, use a secure context such as localhost or HTTPS. Capture goes only to a dedicated analyser. Stop mic releases the stream. It is never sent to the speakers or included in an audio recording.
+- **Play** toggles playback. Stop rewinds the track and returns to a visual preview. The snowflake freezes the visual frame without pausing the sound. A frozen frame can be restyled.
+- The waveform represents decoded audio. Large files over 25 MB or eight minutes, and files where offline decoding fails, keep a conventional seek bar. Format support depends on the browser.
+- **Visuals** changes scene, colours, characters and density. The plus swatch opens a four-stop colour editor. Custom glyphs run from faint to bright and use up to 32 graphemes. Rendering of uncommon characters and emoji depends on installed fonts. Braille is drawn from its dot masks on the canvas.
+- **Effects** changes speed, frame limit, mirroring, glow, peak hold, rotation, particles and the Unicode overlay. Motion effects vary by scene. The mirror option doubles the text columns in Flow Field and mirrors the distribution of sound across its surface.
+- **Audio** offers FFT sizes 32–8192, log or linear scales, analyser smoothing, a beat threshold, playback rate and output gain. Lower the threshold for more detections. Gain above 1× can clip. The main volume and mute controls only change the speakers. The optional browser volume control changes source level before analysis.
+- **Saved** names the current setup. Export JSON saves the current controls, so you can import them on another machine. Presets and the last-used setup are stored locally when allowed. Audio, queue contents and clips are not saved in browser storage. Old theme and preset keys are recognised on the same origin.
 
-The project is ideal for:
+## Scenes and exports
 
-* Creative coding experiments
-* Audio-reactive art
-* Browser-based visual demos
-* Unicode/ASCII art generation
-* Web Audio API learning
-* Music visualization prototypes
-* Live microphone visual feedback
+The original Bars, Wave, Matrix, Radial and Spectrogram modes are joined by Flow Field, Tunnel and Terrain. Calm, Club, Terminal and Cinema retain the original settings and have coordinated colours. The initial scene is now Flow Field. Preview data is illustrative and never contributes to live measurements.
 
----
+**Export** lets you inspect, copy or save the current Unicode frame as UTF-8. PNG and video capture the art, including visible glyphs, without controls or meters. Hiding the Unicode overlay leaves the text export available. The camera icon saves a PNG directly. Fullscreen can increase capture resolution. Canvas dimensions are capped at five megapixels.
 
-## Features
+Recording uses the browser's MediaRecorder and canvas capture, where available. It records up to three minutes at a requested maximum of 30 FPS. The browser chooses the encoding from supported WebM or MP4 options. Recording locks the frame dimensions and stops on pause, source change, track end or tab hiding. Keep the window visible and avoid resizing while recording. Track audio is optional. Microphone mode produces silent video only. Save the clip before closing the app or recording another one.
 
-### Original Features Preserved
+## Keys
 
-* Upload an audio file from your device
-* Play uploaded audio in the browser
-* Analyze audio with the Web Audio API
-* Convert frequency data into Unicode characters
-* Display a live text-based visualizer
-* Render continuously with `requestAnimationFrame`
+| Key | Action |
+| --- | --- |
+| Space | Play or pause |
+| M | Next visualizer |
+| F | Fullscreen |
+| T | Toggle theme |
+| V | Freeze or resume visuals |
+| S | Save PNG |
+| L | Loop current track |
+| O | Open files |
+| R | Shuffle style |
+| ? | Help |
 
----
+Text entry, native controls and open dialogs keep keyboard focus. Keyboard-focused buttons respond to Space normally.
 
-### New Advanced Features
+## Analysis and rendering
 
-#### Audio Sources
+- RMS uses float samples before output gain. Peak frequency uses a three-bin parabolic interpolation in dB. Short FFT windows lose bass resolution. The peak measures the strongest component and does not identify a musical fundamental.
+- 192 bands combine peak and RMS display levels. Narrow bands use interpolation. Bass, mid and treble are relative displays, split at 250 Hz and 4 kHz. They are not calibrated sound pressure measurements.
+- The onset detector combines positive spectral flux, low-frequency flux and an RMS rise with an adaptive threshold and a 190 ms refractory period. Tempo estimates use recent consistent intervals. Irregular signals, subdivisions, low frame rates and long gaps can produce missing, half-time or double-time estimates.
+- The spectrogram and terrain share a 384-column history. Flow Field projects 51 depth slices and uses a reduced resolution buffer for the glow. The render scheduler accepts either an animation callback or a timer if frames stall, then cancels the other. The FPS display counts computed frames. The browser may present fewer frames.
 
-* Audio file upload
-* Drag-and-drop audio loading
-* Live microphone input mode
-* Safe cleanup when switching sources
-* Automatic object URL cleanup
-* Browser-native audio controls
-* Local-only processing; audio is not uploaded anywhere
+## Rebuild and verify
 
-#### Visualization Modes
+The prebuilt HTML is ready to use. To reassemble from this directory with Python 3.9 or later, run the following command.
 
-The app includes several real-time visual styles:
-
-1. **Unicode Bars**
-   Classic frequency bars rendered as Unicode characters.
-
-2. **Unicode Wave**
-   Oscilloscope-style waveform rendered as text.
-
-3. **Glyph Matrix**
-   A reactive field of symbols, blocks, dots, and animated characters.
-
-4. **Radial Spectrum**
-   Circular spectrum visualization with canvas glow effects and Unicode overlay.
-
-5. **Spectrogram Trail**
-   A scrolling frequency history view that creates a heatmap-like trail.
-
----
-
-### Unicode Palettes
-
-Choose from multiple character sets:
-
-* Blocks: `█▇▆▅▄▃▂▁`
-* Braille-inspired glyphs
-* Shade blocks: `░▒▓█`
-* Spark symbols
-* Wave bars
-* ASCII: ` .:-=+*#%@`
-
-These palettes let the same audio produce very different text-art styles.
-
----
-
-### Live Controls
-
-The upgraded interface includes real-time controls for:
-
-* FFT size
-* Smoothing amount
-* Output gain
-* Unicode density
-* Beat detection sensitivity
-* Mirror mode
-* Canvas glow
-* Peak hold
-* Auto rotation
-* Theme switching
-* Visualization mode switching
-* Character palette switching
-
-All controls update live while audio is playing.
-
----
-
-### Beat Detection and Metrics
-
-The app computes and displays live audio metrics:
-
-* RMS volume
-* Peak frequency band
-* Beat state
-* Frames per second
-
-Beat detection is based on low-frequency energy compared against a rolling average. This allows the interface to react to kicks, bass hits, and sudden dynamic changes.
-
----
-
-### Presets
-
-Four built-in presets make it easy to change the visual style instantly:
-
-| Preset   | Description                          |
-| -------- | ------------------------------------ |
-| Calm     | Smooth waveform-focused visual style |
-| Club     | High-energy radial spectrum mode     |
-| Terminal | ASCII/matrix-inspired text output    |
-| Cinema   | Large spectrogram-style visual mode  |
-
-The most recently used preset is saved to `localStorage`.
-
----
-
-### Export Tools
-
-The visualizer includes creative export options:
-
-* Save the canvas visual as a PNG image
-* Copy the current Unicode frame to the clipboard
-* Export the current Unicode frame as a `.txt` file
-* Use fullscreen mode for presentations or live display
-
----
-
-### Keyboard Shortcuts
-
-| Key     | Action                       |
-| ------- | ---------------------------- |
-| `Space` | Play or pause uploaded audio |
-| `M`     | Cycle visualization mode     |
-| `T`     | Toggle light/dark theme      |
-| `F`     | Toggle fullscreen            |
-
----
-
-## Demo Workflow
-
-1. Open the HTML file in a modern browser.
-2. Drop an audio file onto the upload zone, or click the upload area and choose a file.
-3. Press play if the file does not automatically start.
-4. Try different visualizer modes.
-5. Adjust density, FFT size, smoothing, and beat sensitivity.
-6. Save a PNG snapshot or export the current Unicode frame.
-7. Switch to microphone mode for live audio-reactive visuals.
-
----
-
-## Installation
-
-No installation is required.
-
-Download or clone the project, then open the HTML file directly in a browser:
-
-```bash
-open unicode_audio_visualizer_advanced.html
+```sh
+python3 build.py
 ```
 
-Or serve it locally with a simple development server:
+The build uses only the Python standard library. It writes identical copies to `index.html`, `Glyphwave.html` and `dist/index.html`. The ZIP preserves the standalone source distribution for this version. Its bundled build script writes to `dist/index.html`. The repository also preserves the original Advanced Studio app and its README in [legacy/](./legacy/).
 
-```bash
-python -m http.server 8000
+To serve locally for microphone and UI tests, run the following command, then open [the studio](http://localhost:8080/dist/) or [the browser tests](http://localhost:8080/qa.html).
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Then visit:
+Use a fresh browser profile or test origin for the test page. It resets the last settings on that origin, plays the demo, tests file selection with a copy of the embedded track and injects a 440 Hz MediaStream. It does not request a real microphone. Press **Run integration tests** and wait for PASS. Reload to repeat. Video checks run only when the browser supports the APIs.
 
-```text
-http://localhost:8000
+The signal suite uses Node.js with no third-party dependencies. The optional canvas suite uses the development dependency pinned in package.json.
+
+```sh
+node test-signal.cjs
+npm install
+node testframes.cjs
 ```
 
-Using a local server is recommended for the best browser compatibility, especially when using microphone permissions.
-
----
-
-## File Structure
-
-This project is designed as a single-file application:
-
-```text
-unicode_audio_visualizer_advanced.html
-```
-
-The file contains:
-
-```text
-HTML   — interface structure
-CSS    — responsive glassmorphism UI and visual styling
-JS     — Web Audio setup, analyser logic, Unicode rendering, canvas effects, controls, presets, and export tools
-```
-
-No bundler, package manager, framework, or dependency installation is required.
-
----
-
-## How It Works
-
-### 1. Audio Input
-
-The app accepts either:
-
-* A local audio file through an `<input type="file">`
-* A dropped audio file
-* A microphone stream through `navigator.mediaDevices.getUserMedia`
-
-For file playback, the app creates an `Audio` element and connects it to a Web Audio graph.
-
----
-
-### 2. Web Audio Graph
-
-The audio graph follows this structure:
-
-```text
-Audio Source / Microphone
-        ↓
-AnalyserNode
-        ↓
-GainNode
-        ↓
-AudioContext Destination
-```
-
-The `AnalyserNode` provides:
-
-* Frequency data using `getByteFrequencyData()`
-* Time-domain waveform data using `getByteTimeDomainData()`
-
----
-
-### 3. Unicode Rendering
-
-The original idea is preserved and improved:
-
-```js
-const value = dataArray[i];
-const character = String.fromCharCode(9608 + Math.floor(value / 25));
-```
-
-The advanced version replaces the fixed character conversion with selectable palettes and multiple rendering functions. Frequency and waveform data are sampled, normalized, and mapped into Unicode characters based on the selected mode.
-
----
-
-### 4. Canvas Rendering
-
-In addition to text output, the app renders a reactive canvas layer. Depending on the selected mode, the canvas may draw:
-
-* Frequency bars
-* Waveform lines
-* Radial spectrum rays
-* Spectrogram trails
-* Beat-reactive particles
-* Glow effects
-* Peak hold markers
-
-The Unicode output is layered above the canvas for a hybrid text-and-graphics effect.
-
----
-
-### 5. Beat Detection
-
-The app measures average energy in the low-frequency range and compares it against a rolling average. When low-frequency energy rises above the threshold, the interface treats it as a beat.
-
-This beat signal drives:
-
-* Glow intensity
-* Radial pulse size
-* Particle size
-* Beat status metric
-* Matrix glyph flashes
-
----
-
-## Browser Support
-
-Recommended browsers:
-
-* Chrome / Chromium
-* Edge
-* Firefox
-* Safari
-
-Required browser APIs:
-
-* Web Audio API
-* Canvas API
-* File API
-* Clipboard API for copy support
-* Fullscreen API for fullscreen mode
-* MediaDevices API for microphone mode
-
-Microphone mode requires browser permission and may work best when served from `localhost` or HTTPS.
-
----
-
-## Privacy
-
-This app runs fully in the browser.
-
-* Uploaded audio files stay on your device.
-* Microphone audio is processed locally.
-* No audio is sent to a server.
-* No account is required.
-* No external tracking libraries are used.
-* Settings are stored locally with `localStorage`.
-
----
-
-## Accessibility Notes
-
-The interface includes:
-
-* Clear labels for controls
-* Keyboard shortcuts
-* Native audio controls
-* Text-based visual output
-* Light and dark themes
-* Responsive layout for smaller screens
-
-Because the visualizer uses rapid animation and flashing effects, users sensitive to motion or flashing should reduce glow, choose the Calm preset, or avoid fullscreen high-intensity modes.
-
----
-
-## Customization
-
-### Add a New Unicode Palette
-
-Add another entry to the `charsets` object:
-
-```js
-const charsets = {
-  custom: ' .oO@#█'
-};
-```
-
-Then add a matching option to the palette dropdown:
-
-```html
-<option value="custom">Custom .oO@#█</option>
-```
-
----
-
-### Add a New Preset
-
-Add a preset inside the `presets` object:
-
-```js
-myPreset: {
-  mode: 'matrix',
-  charset: 'spark',
-  smoothing: 0.75,
-  density: 100,
-  sensitivity: 1.25,
-  glow: true,
-  mirror: true,
-  gain: 1.0
-}
-```
-
-Then create a button that calls:
-
-```js
-applyPreset('myPreset');
-```
-
----
-
-### Add a New Visual Mode
-
-To add another mode:
-
-1. Add a new `<option>` in the mode dropdown.
-2. Create a new Unicode rendering function.
-3. Add the mode to `updateUnicode()`.
-4. Add optional canvas behavior inside `drawCanvas()`.
-
----
-
-## Suggested Future Improvements
-
-Potential next upgrades:
-
-* Audio recording of visualizer sessions
-* GIF or WebM export
-* MIDI controller support
-* Multi-track comparison mode
-* Audio-reactive color themes
-* Lyric or subtitle overlay support
-* More Unicode art modes
-* 3D WebGL visualizer layer
-* Preset import/export
-* BPM estimation
-* Frequency band solo/mute controls
-* Visual timeline scrubber
-* Project save/load system
-* Mobile gesture controls
-* PWA offline installation
-
----
-
-## Troubleshooting
-
-### Audio does not play
-
-Some browsers block autoplay until the user interacts with the page. Click the play button or the native audio controls.
-
-### Microphone does not work
-
-Check that:
-
-* The browser has microphone permission
-* The page is served from HTTPS or `localhost`
-* Another app is not blocking the microphone
-
-### Visualizer is slow
-
-Try:
-
-* Lowering Unicode density
-* Lowering FFT size
-* Turning off glow
-* Using Calm or Terminal preset
-* Closing other heavy browser tabs
-
-### Clipboard copy fails
-
-Clipboard access may require a secure context or user interaction. Use the TXT export button instead.
-
----
-
-## Technical Highlights
-
-* Single-file HTML/CSS/JavaScript app
-* No external dependencies
-* Uses `AudioContext`, `AnalyserNode`, and `GainNode`
-* Uses `requestAnimationFrame` for real-time rendering
-* Uses `Uint8Array` buffers for frequency and waveform data
-* Uses local object URLs for audio playback
-* Uses `localStorage` for theme and preset persistence
-* Uses Canvas 2D for reactive visual effects
-* Uses Unicode text rendering for the main visual identity
-
----
-
-## Project Goals
-
-The goal of this project is to explore how far a simple browser audio visualizer can be pushed while remaining lightweight, portable, and easy to understand.
-
-The upgraded version focuses on:
-
-* Keeping the original Unicode visualizer concept
-* Making the interface more polished and interactive
-* Adding creative audio-reactive modes
-* Improving browser safety and cleanup
-* Supporting both files and live microphone input
-* Providing exportable visual output
-* Remaining dependency-free and beginner-friendly
-
----
-
-## License
-
-You can use this project as a starting point for your own creative coding, audio visualization, or browser-based media experiments. Add your preferred license file if you plan to publish the project publicly.
-
-A common choice for open-source browser demos is the MIT License.
-
----
-
-## Credits
-
-Built with standard browser technologies:
-
-* HTML
-* CSS
-* JavaScript
-* Web Audio API
-* Canvas API
-* Unicode text rendering
-
-Inspired by classic audio spectrum analyzers, terminal art, ASCII visualizers, oscilloscope displays, and creative coding experiments.
+See TESTS.md for measured results. SHA256SUMS lists the supplied files.
+
+## Source map
+
+| File | Responsibility |
+| --- | --- |
+| shell.html and studio.css | Layout, dialogs, responsive styling |
+| controls.js | Settings, controls, presets, icon paths |
+| signal.js | Level, frequency, onset and tempo estimation |
+| modes.js | Seven secondary renderers and history |
+| render.js | Flow Field, colour mapping, Unicode grid and canvas composition |
+| transport.js | Playback, files, microphone, scheduling and meters |
+| actions.js | Exports, recording, keyboard shortcuts and startup |
+| drift.mp3 and peaks.json | Original 32-second instrumental demo generated with Sound, with short edge fades, MP3 encoding and precomputed waveform |
+| 400Regular.woff and 700Bold.woff | Latin subsets of DM Sans under the SIL Open Font License in FONT-LICENSE.txt |
+
+## Licence and project information
+
+The project uses the [MIT licence](./LICENSE). The bundled DM Sans subsets carry their own [font licence](./FONT-LICENSE.txt).
+
+[Security policy](./SECURITY.md) · [Code of conduct](./CODE_OF_CONDUCT.md)
